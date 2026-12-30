@@ -41,13 +41,29 @@ function Wrapper({ id, label, error, hint, className, children }: BaseProps & { 
   );
 }
 
-type TextFieldProps = BaseProps & Omit<InputHTMLAttributes<HTMLInputElement>, 'id'>;
+type TextFieldProps = BaseProps &
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
+    /** Aparece dentro do campo, à direita. */
+    trailing?: ReactNode;
+  };
 
-export function TextField({ id, label, error, hint, className, ...input }: TextFieldProps) {
+export function TextField({ id, label, error, hint, className, trailing, ...input }: TextFieldProps) {
   const field = { id, label, error, hint, className };
   return (
     <Wrapper {...field}>
-      <input id={id} className={control} {...getAriaProps(field)} {...input} />
+      <div className="relative">
+        <input
+          id={id}
+          className={`${control} ${trailing ? 'pr-20' : ''}`}
+          {...getAriaProps(field)}
+          {...input}
+        />
+        {trailing && (
+          <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+            {trailing}
+          </div>
+        )}
+      </div>
     </Wrapper>
   );
 }

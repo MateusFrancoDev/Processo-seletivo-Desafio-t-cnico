@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import {
   emptyCard,
   emptyValues,
@@ -6,7 +6,14 @@ import {
   type FieldErrors,
   type FieldName,
 } from '@/domain/checkoutForm';
-import { maskCardNumber, maskCep, maskCpf, maskPhone, onlyDigits } from '@/domain/format';
+import {
+  getMaskedCaret,
+  maskCardNumber,
+  maskCep,
+  maskCpf,
+  maskPhone,
+  onlyDigits,
+} from '@/domain/format';
 import { validateCheckout } from '@/domain/validation';
 
 const masks: Partial<Record<FieldName, (value: string) => string>> = {
@@ -18,7 +25,8 @@ const masks: Partial<Record<FieldName, (value: string) => string>> = {
   state: (value) => value.toUpperCase().slice(0, 2),
 };
 
-export function useCheckoutForm(requirePrepayId: boolean) {
+export function useCheckoutForm(isSandbox: boolean) {
+  const options = { requirePrepayId: isSandbox, allowFakeCard: !isSandbox };
   const [values, setValues] = useState<CheckoutValues>(emptyValues);
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -35,15 +43,29 @@ export function useCheckoutForm(requirePrepayId: boolean) {
   /** Valida um campo ao sair dele, mas não cobra o que ainda está vazio. */
   function validateField(field: FieldName) {
     if (!values[field].trim()) return;
-    const error = validateCheckout(values, { requirePrepayId })[field];
+    const error = validateCheckout(values, options)[field];
     setErrors((current) => ({ ...current, [field]: error }));
   }
 
   /** Valida tudo e devolve o primeiro campo com erro. */
   function validateAll(): FieldName | undefined {
-    const next = validateCheckout(values, { requirePrepayId });
+    const next = validateCheckout(values, options);
     setErrors(next);
     return (Object.keys(next) as FieldName[])[0];
+  }
+
+  /**
+   * Aplica a máscara já no input. Se o React trocasse o valor depois, o cursor pularia
+   * para o fim e o próximo número entraria no lugar errado.
+   */
+  function applyMask(input: HTMLInputElement | HTMLSelectElement, mask: (value: string) => string) {
+    const masked = mask(input.value);
+    if (input instanceof HTMLInputElement && input.value !== masked) {
+      const caret = getMaskedCaret(mask, input.value, input.selectionStart ?? input.value.length);
+      input.value = masked;
+      input.setSelectionRange(caret, caret);
+    }
+    return masked;
   }
 
   /** Props que ligam um campo da tela ao formulário. */
@@ -52,9 +74,9 @@ export function useCheckoutForm(requirePrepayId: boolean) {
       id: field,
       value: values[field],
       error: errors[field],
-      onChange: (event: { target: { value: string } }) => {
+      onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const mask = masks[field];
-        update({ [field]: mask ? mask(event.target.value) : event.target.value });
+        update({ [field]: mask ? applyMask(event.target, mask) : event.target.value });
       },
       onBlur: () => validateField(field),
     };

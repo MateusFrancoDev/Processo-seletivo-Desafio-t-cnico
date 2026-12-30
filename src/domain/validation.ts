@@ -1,3 +1,4 @@
+import { getCardBrand } from './cardBrand';
 import type { CheckoutValues, FieldErrors, FieldName } from './checkoutForm';
 import { onlyDigits } from './format';
 
@@ -13,10 +14,16 @@ export function isValidCpf(value: string): boolean {
   return checkDigit(9) === Number(cpf[9]) && checkDigit(10) === Number(cpf[10]);
 }
 
+function hasValidCardLength(value: string): boolean {
+  const { length } = onlyDigits(value);
+  const brand = getCardBrand(value);
+  return brand ? brand.lengths.includes(length) : length >= 13 && length <= 19;
+}
+
 /** Algoritmo de Luhn: pega erro de digitação antes de chamar a gateway. */
 export function isValidCardNumber(value: string): boolean {
   const digits = onlyDigits(value);
-  if (digits.length < 13 || digits.length > 19 || /^0+$/.test(digits)) return false;
+  if (!hasValidCardLength(digits) || /^0+$/.test(digits)) return false;
 
   let sum = 0;
   for (let i = 0; i < digits.length; i++) {
@@ -30,6 +37,19 @@ export function isValidCardNumber(value: string): boolean {
   return sum % 10 === 0;
 }
 
+/** Diz quantos números faltam, para não parecer que a pessoa errou um dígito. */
+function getCardNumberMessage(value: string): string {
+  const { length } = onlyDigits(value);
+  const brand = getCardBrand(value);
+  const expected = brand?.usualLength ?? 16;
+  const missing = expected - length;
+  if (length > 0 && missing > 0) {
+    const card = brand ? `O cartão ${brand.name}` : 'O cartão';
+    return `${missing === 1 ? 'Falta 1 número' : `Faltam ${missing} números`}. ${card} costuma ter ${expected}.`;
+  }
+  return 'Este número de cartão não é válido. Confira os dígitos.';
+}
+
 /** O cartão vale até o último dia do mês impresso nele. */
 export function isCardExpired(month: string, year: string, now = new Date()): boolean {
   const firstDayAfter = new Date(Number(year), Number(month), 1);
@@ -38,6 +58,8 @@ export function isCardExpired(month: string, year: string, now = new Date()): bo
 
 interface Options {
   requirePrepayId: boolean;
+  /** Na simulação vale um número inventado: só a quantidade de dígitos é conferida. */
+  allowFakeCard?: boolean;
   now?: Date;
 }
 
@@ -75,8 +97,10 @@ export function validateCheckout(values: CheckoutValues, options: Options): Fiel
 
   check(
     'cardNumber',
-    isValidCardNumber(values.cardNumber),
-    'Este número de cartão não é válido. Confira os dígitos.',
+    options.allowFakeCard
+      ? hasValidCardLength(values.cardNumber)
+      : isValidCardNumber(values.cardNumber),
+    getCardNumberMessage(values.cardNumber),
   );
   check('cardName', filled('cardName'), 'Digite o nome como está no cartão.');
   check('cardMonth', filled('cardMonth'), 'Escolha o mês.');

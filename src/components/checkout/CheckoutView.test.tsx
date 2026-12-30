@@ -64,6 +64,55 @@ describe('formulário', () => {
   });
 });
 
+describe('número do cartão', () => {
+  const cardInput = () => screen.getByLabelText<HTMLInputElement>('Número do cartão');
+
+  it('mantém o cursor no lugar ao completar um número que faltou no meio', async () => {
+    const user = renderCheckout();
+    await user.type(cardInput(), '411111111111111');
+    // Faltaram dois dígitos diferentes no meio: "23" entra depois de "4111 1".
+    await user.type(cardInput(), '23', { initialSelectionStart: 6, initialSelectionEnd: 6 });
+    expect(cardInput().value.replace(/ /g, '')).toMatch(/^4111123/);
+  });
+
+  it.each([
+    ['aceita na simulação', { mode: 'mock' } as PaymentConfig, false],
+    ['recusa no sandbox', sandbox, true],
+  ])('número inventado: %s', async (_name, config, isRefused) => {
+    const user = renderCheckout(config);
+    await user.type(cardInput(), '5500223366554888');
+    await user.tab();
+    expect(screen.queryByText(/número de cartão não é válido/) !== null).toBe(isRefused);
+  });
+
+  it('na simulação ainda avisa quando falta número', async () => {
+    const user = renderCheckout();
+    await user.type(cardInput(), '550022336655488');
+    await user.tab();
+    expect(screen.getByText(/Falta 1 número/)).toBeInTheDocument();
+  });
+
+  it('mostra a bandeira e troca quando os dígitos mudam', async () => {
+    const user = renderCheckout();
+    await user.type(cardInput(), '4');
+    expect(screen.getByRole('img', { name: 'Visa' })).toBeInTheDocument();
+    await user.clear(cardInput());
+    await user.type(cardInput(), '51');
+    expect(screen.getByRole('img', { name: 'Mastercard' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Visa' })).not.toBeInTheDocument();
+  });
+
+  it('apaga o dígito certo ao passar pelo espaço', async () => {
+    const user = renderCheckout();
+    await user.type(cardInput(), '12345678');
+    await user.type(cardInput(), '{Backspace}{Backspace}', {
+      initialSelectionStart: 5,
+      initialSelectionEnd: 5,
+    });
+    expect(cardInput()).toHaveValue('1235 678');
+  });
+});
+
 describe('pagamento simulado', () => {
   it('passa pelo carregamento, avisa que é simulação e esvazia o carrinho', async () => {
     const user = renderCheckout();

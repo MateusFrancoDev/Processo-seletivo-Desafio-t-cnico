@@ -1,5 +1,6 @@
 import { getCartLines, getCartTotal, hasIncompatibleProducts, MAX_QUANTITY } from './cart';
 import { getYieldInLiters, products } from './catalog';
+import { getCardBrand } from './cardBrand';
 import { emptyValues, getTestValues } from './checkoutForm';
 import { formatMoney, maskCardNumber, maskCep, maskCpf, maskPhone } from './format';
 import { isCardExpired, isValidCardNumber, isValidCpf, validateCheckout } from './validation';
@@ -58,7 +59,41 @@ describe('máscaras', () => {
   });
 });
 
+describe('bandeira do cartão', () => {
+  it.each([
+    ['4', 'visa'],
+    ['51', 'mastercard'],
+    ['2221', 'mastercard'],
+    ['34', 'amex'],
+    ['401178', 'elo'],
+    ['650031', 'elo'],
+    ['606282', 'hipercard'],
+    ['36', 'diners'],
+    ['6011', 'discover'],
+    ['3528', 'jcb'],
+  ])('%s é %s', (digits, id) => expect(getCardBrand(digits)?.id).toBe(id));
+
+  it('não chuta quando ainda não dá para saber', () => {
+    expect(getCardBrand('')).toBeUndefined();
+    expect(getCardBrand('5')).toBeUndefined();
+    expect(getCardBrand('222')).toBeUndefined();
+  });
+
+  it('limita e agrupa os números conforme a bandeira', () => {
+    expect(maskCardNumber('3782822463100059')).toBe('3782 822463 10005');
+    expect(maskCardNumber('55555555555544449')).toBe('5555 5555 5555 4444');
+  });
+});
+
 describe('validação', () => {
+  it('avisa quantos números faltam no cartão', () => {
+    const messageFor = (cardNumber: string) =>
+      validateCheckout({ ...emptyValues, cardNumber }, { requirePrepayId: false }).cardNumber;
+    expect(messageFor('4000 0000 0000 000')).toBe('Falta 1 número. O cartão Visa costuma ter 16.');
+    expect(messageFor('4000 0000 0000 0003')).toMatch(/não é válido/);
+    expect(messageFor('3782 822463 10005')).toBeUndefined();
+  });
+
   it('confere os dígitos verificadores do CPF', () => {
     expect(isValidCpf('110.323.418-82')).toBe(true);
     expect(isValidCpf('110.323.418-83')).toBe(false);
