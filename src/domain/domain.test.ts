@@ -1,8 +1,8 @@
 import { getCartLines, getCartTotal, hasIncompatibleProducts, MAX_QUANTITY } from './cart';
 import { getYieldInLiters, products } from './catalog';
-import { getCardBrand } from './cardBrand';
+import { getCardBrand, maskCardNumber } from './cardBrand';
 import { emptyValues, getTestValues } from './checkoutForm';
-import { formatMoney, maskCardNumber, maskCep, maskCpf, maskPhone } from './format';
+import { formatMoney, maskCep, maskCpf, maskPhone } from './format';
 import { isCardExpired, isValidCardNumber, isValidCpf, validateCheckout } from './validation';
 
 describe('catálogo', () => {
@@ -82,6 +82,8 @@ describe('bandeira do cartão', () => {
   it('limita e agrupa os números conforme a bandeira', () => {
     expect(maskCardNumber('3782822463100059')).toBe('3782 822463 10005');
     expect(maskCardNumber('55555555555544449')).toBe('5555 5555 5555 4444');
+    expect(maskCardNumber('40000000000000029')).toBe('4000 0000 0000 0002');
+    expect(maskCardNumber('99999999999999999')).toBe('9999 9999 9999 9999');
   });
 });
 
@@ -89,7 +91,7 @@ describe('validação', () => {
   it('avisa quantos números faltam no cartão', () => {
     const messageFor = (cardNumber: string) =>
       validateCheckout({ ...emptyValues, cardNumber }, { requirePrepayId: false }).cardNumber;
-    expect(messageFor('4000 0000 0000 000')).toBe('Falta 1 número. O cartão Visa costuma ter 16.');
+    expect(messageFor('4000 0000 0000 000')).toBe('Falta 1 número. O cartão Visa tem 16.');
     expect(messageFor('4000 0000 0000 0003')).toMatch(/não é válido/);
     expect(messageFor('3782 822463 10005')).toBeUndefined();
   });

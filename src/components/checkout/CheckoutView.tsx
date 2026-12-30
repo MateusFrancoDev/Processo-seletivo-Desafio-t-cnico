@@ -110,13 +110,15 @@ export function CheckoutView({ config }: { config: PaymentConfig }) {
         <div className="grid content-start gap-6 lg:order-2">
           <OrderSummary lines={lines} />
           {hasIncompatibleProducts(lines) && <IncompatibleWarning />}
-          <TestPanel
-            mode={config.mode}
-            form={form}
-            orderAmount={(total / 100).toFixed(2)}
-            scenario={scenario}
-            onScenarioChange={setScenario}
-          />
+          <fieldset disabled={isBusy} className="min-w-0">
+            <TestPanel
+              mode={config.mode}
+              form={form}
+              orderAmount={(total / 100).toFixed(2)}
+              scenario={scenario}
+              onScenarioChange={setScenario}
+            />
+          </fieldset>
         </div>
 
         <form noValidate onSubmit={handleSubmit} className="max-w-2xl">

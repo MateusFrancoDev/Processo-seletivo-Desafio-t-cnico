@@ -31,6 +31,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   delete window.Pagsmile;
 });
 
@@ -46,7 +47,7 @@ describe('formulário', () => {
     await user.click(button(/^pagar/i));
     expect(screen.getByRole('alert')).toHaveTextContent('Falta corrigir 15 campos.');
     expect(screen.getByLabelText('Nome completo')).toHaveFocus();
-    expect(screen.getByLabelText('CPF')).toHaveAccessibleDescription(/CPF não é válido/);
+    expect(screen.getByLabelText('CPF')).toHaveAccessibleDescription(/CPF tem 11 números/);
   });
 
   it('preenche o endereço pelo CEP', async () => {
@@ -85,6 +86,37 @@ describe('número do cartão', () => {
     expect(screen.queryByText(/número de cartão não é válido/) !== null).toBe(isRefused);
   });
 
+  it.each([
+    ['aceita na simulação', { mode: 'mock' } as PaymentConfig, false],
+    ['recusa no sandbox', sandbox, true],
+  ])('CPF inventado: %s', async (_name, config, isRefused) => {
+    const user = renderCheckout(config);
+    await user.type(screen.getByLabelText('CPF'), '12345678900');
+    await user.tab();
+    expect(screen.queryByText(/CPF não é válido/) !== null).toBe(isRefused);
+  });
+
+  it('limita o CVV a 3 números, ou 4 no American Express', async () => {
+    const user = renderCheckout();
+    const cvv = screen.getByLabelText('CVV');
+    await user.type(cvv, '12345');
+    expect(cvv).toHaveValue('123');
+    await user.type(cardInput(), '37');
+    await user.type(cvv, '45');
+    expect(cvv).toHaveValue('1234');
+  });
+
+  it('refaz a conferência da validade quando o ano muda', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 15) });
+    const user = renderCheckout();
+    await user.selectOptions(screen.getByLabelText('Mês'), '01');
+    await user.selectOptions(screen.getByLabelText('Ano'), '2026');
+    await user.tab();
+    expect(screen.getByText('Este cartão está vencido.')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Ano'), '2027');
+    expect(screen.queryByText('Este cartão está vencido.')).not.toBeInTheDocument();
+  });
+
   it('na simulação ainda avisa quando falta número', async () => {
     const user = renderCheckout();
     await user.type(cardInput(), '550022336655488');
@@ -120,6 +152,7 @@ describe('pagamento simulado', () => {
     await user.click(button(/^pagar/i));
 
     expect(button('Conectando…')).toBeDisabled();
+    expect(button(/dados de teste/i)).toBeDisabled();
     expect(await screen.findByText(/Pagamento iniciado/, {}, longWait)).toBeInTheDocument();
     const title = await screen.findByRole(
       'heading',

@@ -1,4 +1,4 @@
-import { getCardBrand } from './cardBrand';
+import { getCardBrand, getCardLength, getCvvLength } from './cardBrand';
 import type { CheckoutValues, FieldErrors, FieldName } from './checkoutForm';
 import { onlyDigits } from './format';
 
@@ -15,9 +15,7 @@ export function isValidCpf(value: string): boolean {
 }
 
 function hasValidCardLength(value: string): boolean {
-  const { length } = onlyDigits(value);
-  const brand = getCardBrand(value);
-  return brand ? brand.lengths.includes(length) : length >= 13 && length <= 19;
+  return onlyDigits(value).length === getCardLength(value);
 }
 
 /** Algoritmo de Luhn: pega erro de digitação antes de chamar a gateway. */
@@ -41,11 +39,11 @@ export function isValidCardNumber(value: string): boolean {
 function getCardNumberMessage(value: string): string {
   const { length } = onlyDigits(value);
   const brand = getCardBrand(value);
-  const expected = brand?.usualLength ?? 16;
+  const expected = getCardLength(value);
   const missing = expected - length;
   if (length > 0 && missing > 0) {
     const card = brand ? `O cartão ${brand.name}` : 'O cartão';
-    return `${missing === 1 ? 'Falta 1 número' : `Faltam ${missing} números`}. ${card} costuma ter ${expected}.`;
+    return `${missing === 1 ? 'Falta 1 número' : `Faltam ${missing} números`}. ${card} tem ${expected}.`;
   }
   return 'Este número de cartão não é válido. Confira os dígitos.';
 }
@@ -58,8 +56,8 @@ export function isCardExpired(month: string, year: string, now = new Date()): bo
 
 interface Options {
   requirePrepayId: boolean;
-  /** Na simulação vale um número inventado: só a quantidade de dígitos é conferida. */
-  allowFakeCard?: boolean;
+  /** Na simulação valem CPF e cartão inventados: só a quantidade de dígitos é conferida. */
+  allowFakeNumbers?: boolean;
   now?: Date;
 }
 
@@ -81,7 +79,11 @@ export function validateCheckout(values: CheckoutValues, options: Options): Fiel
     /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(values.email.trim()),
     'Digite um e-mail completo, como nome@exemplo.com.',
   );
-  check('cpf', isValidCpf(values.cpf), 'Este CPF não é válido. Confira os 11 números.');
+  if (options.allowFakeNumbers) {
+    check('cpf', onlyDigits(values.cpf).length === 11, 'O CPF tem 11 números.');
+  } else {
+    check('cpf', isValidCpf(values.cpf), 'Este CPF não é válido. Confira os 11 números.');
+  }
   check(
     'phone',
     [10, 11].includes(onlyDigits(values.phone).length),
@@ -97,7 +99,7 @@ export function validateCheckout(values: CheckoutValues, options: Options): Fiel
 
   check(
     'cardNumber',
-    options.allowFakeCard
+    options.allowFakeNumbers
       ? hasValidCardLength(values.cardNumber)
       : isValidCardNumber(values.cardNumber),
     getCardNumberMessage(values.cardNumber),
@@ -112,7 +114,12 @@ export function validateCheckout(values: CheckoutValues, options: Options): Fiel
       'Este cartão está vencido.',
     );
   }
-  check('cardCvv', /^\d{3,4}$/.test(values.cardCvv), 'O código tem 3 ou 4 números.');
+  const cvvLength = getCvvLength(values.cardNumber);
+  check(
+    'cardCvv',
+    onlyDigits(values.cardCvv).length === cvvLength,
+    `O código tem ${cvvLength} números.`,
+  );
 
   return errors;
 }

@@ -16,7 +16,7 @@ O nome vem do menisco, a curva que o líquido faz na parede do vidro. As cores s
 - **Calculadora de diluição:** mostra quantos litros prontos a embalagem rende e quanto custa cada litro.
 - **Carrinho** que continua salvo ao recarregar a página.
 - **Aviso de segurança** quando ácido e alcalino estão no mesmo pedido.
-- **Checkout** com busca de endereço pelo CEP e pagamento por cartão.
+- **Checkout** com busca de endereço pelo CEP, pagamento por cartão e identificação da bandeira.
 
 ## Como rodar
 
@@ -44,6 +44,7 @@ Abra http://localhost:3000. Sem nenhuma configuração, o projeto roda no **modo
 | --- | --- | --- |
 | Chama a Pagsmile | Não | Sim, pelo SDK JavaScript oficial |
 | Precisa de conta | Não | Sim |
+| CPF e número do cartão | Qualquer um com a quantidade certa de dígitos | Precisam ser válidos |
 | Resultado | Você escolhe na tela | O que a Pagsmile devolver |
 | Mostra "aprovado" | Só como "Simulação: pagamento aprovado" | Nunca (explicado abaixo) |
 

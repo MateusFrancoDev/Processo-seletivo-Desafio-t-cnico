@@ -1,5 +1,3 @@
-import { getCardBrand } from './cardBrand';
-
 export function onlyDigits(value: string): string {
   return value.replace(/\D/g, '');
 }
@@ -31,16 +29,6 @@ export function maskCep(value: string): string {
   return onlyDigits(value)
     .slice(0, 8)
     .replace(/(\d{5})(\d)/, '$1-$2');
-}
-
-export function maskCardNumber(value: string): string {
-  const brand = getCardBrand(value);
-  const digits = onlyDigits(value).slice(0, brand?.lengths.at(-1) ?? 19);
-  // No American Express os números são impressos em grupos de 4, 6 e 5.
-  if (brand?.id === 'amex') {
-    return [digits.slice(0, 4), digits.slice(4, 10), digits.slice(10)].filter(Boolean).join(' ');
-  }
-  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 
 /** Onde o cursor deve ficar depois da máscara: após os mesmos caracteres de antes dela. */

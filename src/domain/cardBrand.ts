@@ -13,10 +13,8 @@ export type CardBrandId =
 export interface CardBrand {
   id: CardBrandId;
   name: string;
-  /** Quantidades de dígitos aceitas, da menor para a maior. */
-  lengths: number[];
-  /** Quantidade que quase todo cartão da bandeira tem. */
-  usualLength: number;
+  /** Quantos dígitos o número do cartão tem. */
+  length: number;
   /** Faixas do começo do número. Os dois lados têm a mesma quantidade de dígitos. */
   ranges: [first: number, last: number][];
 }
@@ -26,8 +24,7 @@ const brands: CardBrand[] = [
   {
     id: 'elo',
     name: 'Elo',
-    lengths: [16],
-    usualLength: 16,
+    length: 16,
     ranges: [
       [401178, 401179],
       [431274, 431274],
@@ -57,8 +54,7 @@ const brands: CardBrand[] = [
   {
     id: 'hipercard',
     name: 'Hipercard',
-    lengths: [13, 16, 19],
-    usualLength: 16,
+    length: 16,
     ranges: [
       [606282, 606282],
       [384100, 384100],
@@ -66,31 +62,38 @@ const brands: CardBrand[] = [
       [384160, 384160],
     ],
   },
-  { id: 'amex', name: 'American Express', lengths: [15], usualLength: 15, ranges: [[34, 34], [37, 37]] },
+  { id: 'amex', name: 'American Express', length: 15, ranges: [[34, 34], [37, 37]] },
   {
     id: 'diners',
     name: 'Diners Club',
-    lengths: [14, 16, 19],
-    usualLength: 14,
+    length: 14,
     ranges: [[300, 305], [36, 36], [38, 39]],
   },
-  { id: 'jcb', name: 'JCB', lengths: [16, 19], usualLength: 16, ranges: [[3528, 3589]] },
+  { id: 'jcb', name: 'JCB', length: 16, ranges: [[3528, 3589]] },
   {
     id: 'mastercard',
     name: 'Mastercard',
-    lengths: [16],
-    usualLength: 16,
+    length: 16,
     ranges: [[51, 55], [2221, 2720]],
   },
   {
     id: 'discover',
     name: 'Discover',
-    lengths: [16, 19],
-    usualLength: 16,
+    length: 16,
     ranges: [[6011, 6011], [644, 649], [65, 65]],
   },
-  { id: 'visa', name: 'Visa', lengths: [13, 16, 19], usualLength: 16, ranges: [[4, 4]] },
+  { id: 'visa', name: 'Visa', length: 16, ranges: [[4, 4]] },
 ];
+
+/** Quantos dígitos cabem no número. Sem bandeira conhecida, vale o padrão de 16. */
+export function getCardLength(cardNumber: string): number {
+  return getCardBrand(cardNumber)?.length ?? 16;
+}
+
+/** O código do American Express tem 4 números. O das outras bandeiras tem 3. */
+export function getCvvLength(cardNumber: string): number {
+  return getCardBrand(cardNumber)?.id === 'amex' ? 4 : 3;
+}
 
 /** Identifica a bandeira pelos primeiros dígitos, mesmo com o número incompleto. */
 export function getCardBrand(value: string): CardBrand | undefined {
@@ -102,4 +105,14 @@ export function getCardBrand(value: string): CardBrand | undefined {
       return digits.length >= size && prefix >= first && prefix <= last;
     }),
   );
+}
+
+export function maskCardNumber(value: string): string {
+  const brand = getCardBrand(value);
+  const digits = onlyDigits(value).slice(0, getCardLength(value));
+  // No American Express os números são impressos em grupos de 4, 6 e 5.
+  if (brand?.id === 'amex') {
+    return [digits.slice(0, 4), digits.slice(4, 10), digits.slice(10)].filter(Boolean).join(' ');
+  }
+  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
 }
