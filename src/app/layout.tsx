@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
+import { site } from '@/config/site';
 import './globals.css';
 
 const archivo = localFont({
@@ -11,7 +12,10 @@ const archivo = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'Menisco Química',
+  metadataBase: new URL(site.url),
+  title: { default: `${site.name}, concentrados para limpeza industrial`, template: `%s | ${site.name}` },
+  description: site.description,
+  openGraph: { type: 'website', locale: 'pt_BR', siteName: site.name },
 };
 export const viewport: Viewport = { themeColor: '#ffffff' };
 
