@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PaymentGateway, PaymentOutcome, PaymentRequest } from '../payments/types';
+import type { PaymentGateway, PaymentOutcome, PaymentRequest } from '@/payments/types';
 
 export type PaymentState =
   | { phase: 'idle' }
