@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #10222b;
+  --color-ink-soft: #4a5d67;
+  --color-glass: #e9f0f2;
+  --color-line: #7b8d96;
+  --color-water: #dcebf0;
+  --color-danger: #b3131b;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+}
+
+@layer base {
+  /* --tone é a cor do pH do produto. Cada bloco define a sua. */
+  :root {
+    --tone: var(--color-ink);
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled),
+  [role='button'],
+  label:has(input[type='radio']) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+    }
+  }
+}
+
+/* Largura da fonte variável: expandida como rótulo de tambor industrial. */
+@utility display {
+  font-variation-settings: 'wdth' 118;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-wrap: balance;
+}
