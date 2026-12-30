@@ -2,6 +2,8 @@
 
 Loja de produtos químicos concentrados para limpeza industrial, com checkout de cartão pela **Pagsmile** em ambiente de testes. Projeto feito para o desafio Front-end Júnior. A marca e as fórmulas são fictícias.
 
+**Site publicado:** https://processo-seletivo-desafio-t-cnico.vercel.app/
+
 O objetivo é mostrar a experiência completa no navegador: escolher o produto pelo pH, calcular a diluição, montar o carrinho, pagar e entender o que aconteceu com o pagamento. Não há back-end.
 
 ![Página inicial, com os produtos como colunas de líquido na cor do pH](docs/loja.png)
