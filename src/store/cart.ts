@@ -42,14 +42,16 @@ export const useCart = create<CartState>()(
   ),
 );
 
+const subscribeToNothing = () => () => {};
+
 /**
- * O HTML é gerado no build, sem acesso ao carrinho salvo. Até o React assumir a página,
- * isto devolve false e evita diferença entre o HTML e a tela.
+ * O HTML é gerado no build, sem acesso ao carrinho salvo. Isto é false até o React assumir
+ * a página e true depois, o que evita diferença entre o HTML e a tela.
  */
 export function useCartReady(): boolean {
   return useSyncExternalStore(
-    useCart.persist.onFinishHydration,
-    useCart.persist.hasHydrated,
+    subscribeToNothing,
+    () => true,
     () => false,
   );
 }
